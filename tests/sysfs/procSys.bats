@@ -12,6 +12,7 @@ load ../helpers/ns
 load ../helpers/docker
 load ../helpers/sysbox
 load ../helpers/sysbox-health
+load ../helpers/uid-shift
 
 disable_ipv6=/proc/sys/net/ipv6/conf/all/disable_ipv6
 
@@ -282,6 +283,10 @@ function wait_for_inner_dockerd() {
 
 @test "/proc/sys concurrent intra-container access" {
 
+  if sysbox_using_overlayfs_on_idmapped_mnt; then
+    skip "test uses docker cp; does not work with ovfs on idmapped mnt"
+  fi
+
   local num_workers=10
   local work_scr=/tmp/worker.sh
 
@@ -300,7 +305,7 @@ EOF
 
   local sc=$(docker_run --rm ${CTR_IMG_REPO}/alpine tail -f /dev/null)
 
-  sysbox-docker-cp ${work_scr} $sc:/worker.sh
+  docker cp ${work_scr} $sc:/worker.sh
 
   docker exec "$sc" sh -c "cat /proc/sys/net/netfilter/nf_conntrack_frag6_timeout"
   [ "$status" -eq 0 ]
@@ -349,6 +354,10 @@ EOF
 
 @test "/proc/sys concurrent inter-container access" {
 
+  if sysbox_using_overlayfs_on_idmapped_mnt; then
+    skip "test uses docker cp; does not work with ovfs on idmapped mnt"
+  fi
+
   num_sc=5
   iter=20
 
@@ -378,7 +387,7 @@ EOF
   declare -a syscont
   for i in $(seq 1 $num_sc); do
     syscont[$i]=$(docker_run --rm --hostname="sc_$i" ${CTR_IMG_REPO}/alpine-docker-dbg:latest tail -f /dev/null)
-    sysbox-docker-cp $worker_scr ${syscont[$i]}:/worker.sh
+    docker cp $worker_scr ${syscont[$i]}:/worker.sh
   done
 
   # wait for all sys containers to be up before starting worker scripts
@@ -431,6 +440,10 @@ EOF
 # operations to succeed (i.e. procfs mounted as RW).
 @test "/proc/sys concurrent l2 inter-container access (privileged)" {
 
+  if sysbox_using_overlayfs_on_idmapped_mnt; then
+    skip "test uses docker cp; does not work with ovfs on idmapped mnt"
+  fi
+
   num_ac=5
   iter=20
 
@@ -466,7 +479,7 @@ EOF
   wait_for_inner_dockerd $syscont
 
   # copy worker script into sys container
-  sysbox-docker-cp $worker_scr $syscont:/worker.sh
+  docker cp $worker_scr $syscont:/worker.sh
 
   # deploy the app (l2) containers
   declare -a app_cntr
@@ -526,6 +539,10 @@ EOF
 # mounts to succeed.
 @test "/proc/sys concurrent l2 inter-container access (unshare)" {
 
+  if sysbox_using_overlayfs_on_idmapped_mnt; then
+    skip "test uses docker cp; does not work with ovfs on idmapped mnt"
+  fi
+
   num_un=5
   iter=20
 
@@ -558,7 +575,7 @@ EOF
   sleep 2
 
   # copy worker script into sys container
-  sysbox-docker-cp $worker_scr $syscont:/worker.sh
+  docker cp $worker_scr $syscont:/worker.sh
 
   # launch unshare sessions
   for i in $(seq 1 $num_un); do
@@ -744,11 +761,11 @@ EOF
   local syscont=$(docker_run --rm -v ${SYSBOX_ROOT}/tests/scr/capRaise:/mnt/capRaise ${CTR_IMG_REPO}/ubuntu:latest tail -f /dev/null)
 
   # install required software inside the inner container
-  docker exec "$syscont" bash -c "apt-get update && apt-get install -y make gcc libcap-dev libcap2-bin"
+  docker exec "$syscont" bash -c "apt-get update && apt-get install -y make gcc libc6-dev libcap-dev libcap2-bin"
   [ "$status" -eq 0 ]
 
   # add a regular user in the inner container
-  docker exec "$syscont" bash -c "useradd -u 1000 someone"
+  docker exec "$syscont" bash -c "useradd -u 1001 someone"
   [ "$status" -eq 0 ]
 
   # build the fileDac program inside the inner container, and install it
@@ -764,18 +781,21 @@ EOF
 
   docker exec "$syscont" sh -c 'getcap /usr/bin/fileDac'
   [ "$status" -eq 0 ]
-  [[ "$output" == "/usr/bin/fileDac = cap_dac_override,cap_dac_read_search+p" ]]
+  # getcap output format varies by libcap version:
+  #   old:  "/usr/bin/fileDac = cap_dac_override,cap_dac_read_search+p"
+  #   new:  "/usr/bin/fileDac cap_dac_override,cap_dac_read_search=p"
+  [[ "$output" =~ ^/usr/bin/fileDac(\ =)?\ cap_dac_override,cap_dac_read_search[+=]p$ ]]
 
   # write to /proc/sys as a regular user; should fail
-  docker exec -u 1000:1000 "$syscont" bash -c "echo 0 > /proc/sys/net/ipv4/ip_forward"
+  docker exec -u 1001:1001 "$syscont" bash -c "echo 0 > /proc/sys/net/ipv4/ip_forward"
   [ "$status" -eq 1 ]
 
   # write to /proc/sys as a regular use, but using the fileDac program
   # (should pass because the program sets the DAC* caps).
-  docker exec -u 1000:1000 "$syscont" bash -c "fileDac write /proc/sys/net/ipv4/ip_forward 0"
+  docker exec -u 1001:1001 "$syscont" bash -c "fileDac write /proc/sys/net/ipv4/ip_forward 0"
   [ "$status" -eq 0 ]
 
-  docker exec -u 1000:1000 "$syscont" bash -c "fileDac read /proc/sys/net/ipv4/ip_forward"
+  docker exec -u 1001:1001 "$syscont" bash -c "fileDac read /proc/sys/net/ipv4/ip_forward"
   [ "$status" -eq 0 ]
   [ "$output" -eq 0 ]
 

@@ -1,6 +1,59 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [0.7.2] - 2026-11-22
+### Added
+* Add device-passthrough (GPU and VPN tunneling) support.
+* Fix `/proc/uptime` so that it is seekable and tools such as procps can refresh it.
+* Fix a sysbox-fs deadlock risk by no longer holding the container-state lock across fuse mount and unmount.
+* Keep the sysbox-fs seccomp session open on a transient `POLLERR`.
+* Fix sysbox-fs crashes and misbehavior with requests from processes whose pid cannot be resolved, and when capabilities are not loaded.
+* Fix the nsenter agent's personality when its pid namespace does not match `/proc`.
+* Fix relative overlay paths coming from Docker's overlay2 storage driver (sysbox-mgr and sysbox-runc).
+* Treat a missing `/proc/modules` (kernels built without module support) as "module not present" instead of failing sysbox-mgr startup.
+* Open the sysbox-mgr, sysbox-fs and sysbox-runc log files without `O_SYNC`.
+* Move the per-container read-only anchors to `<data-root>/ro-anchors/<container-id>`.
+* Update the grpc dependency in sysbox-fs.
+* Add release automation and packaging CI for the Sysbox packages, and improve the Sysbox test suite and its installer-mode test target.
+
+### Security
+* Fix read-only bind mounts (including the kernel-header and kernel-module mounts and plain `-v host:container:ro` mounts) being made writable from inside a container via `mount_setattr(2)`. Sysbox now anchors these mounts read-only before the container's user namespace is created, so the kernel locks them. See advisories GHSA-2m3j-rq9r-wgjr (sysbox-mgr), GHSA-73r3-r76m-fg8q (sysbox-runc) and GHSA-x375-85ph-86x2 (sysbox-ipc). Read-only file binds that need shiftfs (because their source cannot be ID-mapped) are not covered.
+* Fix immutable read-only mounts being remounted read-write from inside a container by spoofing the `mount(2)` filesystem-type argument, by mixing remount with move or propagation flags, or by racing the syscall arguments. See advisory GHSA-j5mr-7rj2-7p5x (sysbox-fs).
+* Fix host files being read, overwritten or deleted through symlinks and image-supplied data-root paths when sysbox-mgr syncs special volumes (Docker, containerd, kubelet, k0s, k3s, rke2, buildkit) in and out of a container. See advisories GHSA-x9jv-fw95-9w3q (sysbox-mgr) and GHSA-29f3-v999-h2q5 (sysbox-runc).
+
+## [0.7.1] - 2026-07-28
+### Added
+* Support Sysbox on Ubuntu 24.04 with kernel 6.8+ under containerd 2.x; fixes sysfs mount failures ("mount through procfd: operation not permitted") during container/pod creation (issue #1013).
+* Fix bug where a container's requested `--ulimit nofile` soft value silently failed to apply when the hard limit exceeded Go's internal rlimit cache threshold (issue #1014).
+* Fix nil-pointer crash in sysbox-fs triggered when a container shares another container's network namespace via `docker run --network container:<id>`.
+* Fix deadlock in sysbox-fs that could occur when many Docker containers are started/stopped concurrently inside a Sysbox container (issue #998).
+* Fix sysbox-mgr serializing container registration behind a global lock unnecessarily, slowing down concurrent container restores when Docker is slow to respond.
+* Fix bind mounts failing (or silently landing in the wrong place) when a mount's destination is nested inside another pending mount via a symlink in the container image; affected K8s pods mounting a volume at `/run` on images with a `/var/run -> /run` symlink (issue #1026).
+* Update grpc dependency to pick up an HTTP/2 flood-protection fix.
+* Remove usage of deprecated Go standard library packages (e.g., `io/ioutil`) across Sysbox components.
+
+## [0.7.0] - 2025-03-02
+### Added
+* Port runc security patches for CVE-2025-3133, CVE-2025-52881, CVE-52565.
+* Support volatile overlayfs remounting.
+* Add features command to sysbox-runc.
+* Enable newer versions of runc to run inside Sysbox containers properly by trapping openat2 system call to allow access to sysbox-fs mounts under /proc and /sys.
+* sysbox-deploy-k8s: add support for k8s v1.33, v1.34, and v1.35. Deprecate support for v1.29 to v1.31.
+* sysbox-deploy-k8s: enable compatibility with K8s user-namespaces (requires containerd v2.0.5+ or CRI-O).
+* sysbox-deploy-k8s: don't install CRI-O when K8s cluster has containerd 2.0.5+.
+* Update docs to indicate support for K8s user-namespaces (requires `hostUsers: false` directive in pod spec).
+
+## [0.6.7] - 2025-05-09
+### Added
+  * Add support for binfmt_misc namespacing inside Sysbox containers (kernel 6.7+); issue #592.
+  * Add edition and version info in sysbox-mgr and sysbox-fs logs.
+  * Fix bug when starting/stopping containers with large number of layers, on kernels without idmapping or shiftfs.
+  * Fix bug when unmounting fuse device inside Sysbox container (issue #854).
+  * Fix bug causing failure to open /proc/sys/kernel/shm inside Sysbox container (issues #903, #909).
+  * Fix bug causing false-negatives when checking for shiftfs support in hosts (issue #922)
+  * Fix bug causing sysbox-mgr to consume CPU cycles when idle (issue #915).
+  * sysbox-deploy-k8s: add support for K8s v1.32 and deprecated support for K8s v1.28.
+
 ## [0.6.6] - 2025-01-03
 ### Added
   * Add support for k8s v1.31 and deprecate k8s v1.27.

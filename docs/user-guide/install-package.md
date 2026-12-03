@@ -57,15 +57,15 @@ the installation instructions below.
 1.  Download the latest Sysbox package from the [release](https://github.com/nestybox/sysbox/releases) page:
 
 ```
-$ wget https://downloads.nestybox.com/sysbox/releases/v0.6.6/sysbox-ce_0.6.6-0.linux_amd64.deb
+$ wget https://downloads.nestybox.com/sysbox/releases/v0.7.1/sysbox-ce_0.7.1-0.linux_amd64.deb
 ```
 
 2.  Verify that the checksum of the downloaded file fully matches the
     expected/published one. For example:
 
 ```console
-$ sha256sum sysbox-ce_0.6.6-0.linux_amd64.deb
-87cfa5cad97dc5dc1a243d6d88be1393be75b93a517dc1580ecd8a2801c2777a  sysbox-ce_0.6.6-0.linux_amd64.deb
+sha256sum sysbox-ce_0.7.1.linux_amd64.deb
+9d6d5484f980d0a17f86c492c1262015c2afb66280bdb97215b79fde6a0261c5  sysbox-ce_0.7.1.linux_amd64.deb
 ```
 
 3.  If Docker is running on the host, we recommend stopping and removing all
@@ -85,7 +85,7 @@ below for more on this.
 
 ```console
 $ sudo apt-get install jq
-$ sudo apt-get install ./sysbox-ce_0.6.6-0.linux_amd64.deb
+$ sudo apt-get install ./sysbox-ce_0.7.1-0.linux_amd64.deb
 ```
 
 NOTE: the `jq` tool is used by the Sysbox installer.
@@ -94,38 +94,39 @@ NOTE: the `jq` tool is used by the Sysbox installer.
     associated daemons are properly running:
 
 ```console
+$ systemctl status sysbox -n20
 ● sysbox.service - Sysbox container runtime
      Loaded: loaded (/lib/systemd/system/sysbox.service; enabled; vendor preset: enabled)
-     Active: active (running) since Fri 2025-01-03 19:09:54 PST; 11s ago
+     Active: active (running) since Fri 2026-07-31 15:31:43 PDT; 1h 21min ago
        Docs: https://github.com/nestybox/sysbox
-   Main PID: 3695341 (sh)
-      Tasks: 2 (limit: 38085)
-     Memory: 384.0K
-        CPU: 13ms
+   Main PID: 2369381 (sh)
+      Tasks: 2 (limit: 38074)
+     Memory: 396.0K
+        CPU: 12ms
      CGroup: /system.slice/sysbox.service
-             ├─3695341 /bin/sh -c "/usr/bin/sysbox-runc --version && /usr/bin/sysbox-mgr --version && /usr/bin/sysbox-fs --version && /bin/sleep infinity"
-             └─3695361 /bin/sleep infinity
+             ├─2369381 /bin/sh -c "/usr/bin/sysbox-runc --version && /usr/bin/sysbox-mgr --version && /usr/bin/sysbox-fs --version && /bin/sleep infinity"
+             └─2369401 /bin/sleep infinity
 
-Jan 03 19:09:54 lenovo systemd[1]: Started Sysbox container runtime.
-Jan 03 19:09:54 lenovo sh[3695342]: sysbox-runc
-Jan 03 19:09:54 lenovo sh[3695342]:         edition:         Community Edition (CE)
-Jan 03 19:09:54 lenovo sh[3695342]:         version:         0.6.6
-Jan 03 19:09:54 lenovo sh[3695342]:         commit:         1b440ff266841f3d2d296e664122a9e29ceb9fd8
-Jan 03 19:09:54 lenovo sh[3695342]:         built at:         Sat Jan  4 00:00:49 UTC 2025
-Jan 03 19:09:54 lenovo sh[3695342]:         built by:         Cesar Talledo
-Jan 03 19:09:54 lenovo sh[3695342]:         oci-specs:         1.1.0+dev
-Jan 03 19:09:54 lenovo sh[3695349]: sysbox-mgr
-Jan 03 19:09:54 lenovo sh[3695349]:         edition:         Community Edition (CE)
-Jan 03 19:09:54 lenovo sh[3695349]:         version:         0.6.6
-Jan 03 19:09:54 lenovo sh[3695349]:         commit:         648c6e1d867e09f71bfb1303fa3e5af5cb6ebb54
-Jan 03 19:09:54 lenovo sh[3695349]:         built at:         Sat Jan  4 00:00:59 UTC 2025
-Jan 03 19:09:54 lenovo sh[3695349]:         built by:         Cesar Talledo
-Jan 03 19:09:54 lenovo sh[3695355]: sysbox-fs
-Jan 03 19:09:54 lenovo sh[3695355]:         edition:         Community Edition (CE)
-Jan 03 19:09:54 lenovo sh[3695355]:         version:         0.6.6
-Jan 03 19:09:54 lenovo sh[3695355]:         commit:         2d853ebf2592f79ae8cb0bfd1524f1163a0a9175
-Jan 03 19:09:54 lenovo sh[3695355]:         built at:         Sat Jan  4 00:00:58 UTC 2025
-Jan 03 19:09:54 lenovo sh[3695355]:         built by:         Cesar Talledo
+Jul 31 15:31:43 lenovo systemd[1]: Started Sysbox container runtime.
+Jul 31 15:31:43 lenovo sh[2369382]: sysbox-runc
+Jul 31 15:31:43 lenovo sh[2369382]:         edition:         Community Edition (CE)
+Jul 31 15:31:43 lenovo sh[2369382]:         version:         0.7.1
+Jul 31 15:31:43 lenovo sh[2369382]:         commit:         081856cc5d17e7095f066b08d0eca6bb0b515c47
+Jul 31 15:31:43 lenovo sh[2369382]:         built at:         Fri Jul 31 22:29:14 UTC 2026
+Jul 31 15:31:43 lenovo sh[2369382]:         built by:         Cesar Talledo
+Jul 31 15:31:43 lenovo sh[2369382]:         oci-specs:         1.1.0+dev
+Jul 31 15:31:43 lenovo sh[2369389]: sysbox-mgr
+Jul 31 15:31:43 lenovo sh[2369389]:         edition:         Community Edition (CE)
+Jul 31 15:31:43 lenovo sh[2369389]:         version:         0.7.1
+Jul 31 15:31:43 lenovo sh[2369389]:         commit:         2d45af01bcfd8641e6641f76104c6003bf501cd7
+Jul 31 15:31:43 lenovo sh[2369389]:         built at:         Fri Jul 31 22:29:34 UTC 2026
+Jul 31 15:31:43 lenovo sh[2369389]:         built by:         Cesar Talledo
+Jul 31 15:31:43 lenovo sh[2369395]: sysbox-fs
+Jul 31 15:31:43 lenovo sh[2369395]:         edition:         Community Edition (CE)
+Jul 31 15:31:43 lenovo sh[2369395]:         version:         0.7.1
+Jul 31 15:31:43 lenovo sh[2369395]:         commit:         c3d2ebc65102e32e74e383675f03b45556326888
+Jul 31 15:31:43 lenovo sh[2369395]:         built at:         Fri Jul 31 22:29:24 UTC 2026
+Jul 31 15:31:43 lenovo sh[2369395]:         built by:         Cesar Talledo
 ```
 
 This indicates all Sysbox components are running properly. If you are curious on
@@ -192,17 +193,23 @@ Docker. See the [Quickstart Guide](../quickstart/README.md) for examples.
 **NOTE:** either Sysbox or Sysbox Enterprise must be installed on a given host,
 never both.
 
-## Installing Shiftfs
+## Installing Shiftfs (for Linux kernels < 6.3)
 
 Shiftfs is a kernel module that Sysbox uses to ensure host volumes mounted
-into the (rootless) container show up with proper user and group IDs.
+into the (fake-root) container show up with proper user and group IDs.
 
-Installing shiftfs on the host is required when running on hosts with Linux
-kernel < 5.12.
+Installing shiftfs on hosts with Linux kernel >= 6.3+ is not necessary, as
+the Linux kernel's ID-mapped mounts feature replaces it.
 
-Installing shiftfs on hosts with kernel >= 5.12 is not required, but nonetheless
-recommended, assuming your Linux distro supports shiftfs (e.g., Ubuntu, Debian,
-or Flatcar).
+Installing shiftfs on hosts with kernel >= 5.12 and < 6.3 is recommended
+but not required. While such kernels support ID-mapped mounts, it does not
+work with all filesystems yet (e.g., works with ext4 but not tmpfs), so shiftfs
+can be beneficial.
+
+Installing shiftfs on hosts with kernel < 5.12 is required for Sysbox to work
+properly. Such kernels do not support ID-mapped mounts.
+
+The following Linux distros supports shiftfs: Ubuntu, Debian, and Flatcar.
 
 The shiftfs module is included by default in Ubuntu desktop and server images,
 but generally not included in Ubuntu-based cloud VMs and other Linux distros.
@@ -452,8 +459,8 @@ To upgrade Sysbox, first uninstall Sysbox and re-install the updated version.
 
 You can find the latest versions of Sysbox here:
 
--   [Sysbox Community Edition Releases](https://github.com/nestybox/sysbox/releases/tag/v0.6.6).
--   [Sysbox Enterprise Edition Releases](https://github.com/nestybox/sysbox-ee/releases/tag/v0.5.2).
+-   [Sysbox Community Edition Releases](https://github.com/nestybox/sysbox/releases/tag/v0.7.1).
+-   [Sysbox Enterprise Edition Releases](https://github.com/nestybox/sysbox-ee/releases/tag/v0.5.2) [DEPRECATED]
 
 Note that you must stop all Sysbox containers on the host prior to uninstalling
 Sysbox (see previous section).

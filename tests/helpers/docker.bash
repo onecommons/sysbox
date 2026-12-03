@@ -137,7 +137,7 @@ function docker_cont_rootfs_upper_dir() {
   local cont=$1
   if docker_containerd_image_store; then
     local rootfs=$(docker_cont_rootfs $cont)
-    local upperdir=$(mount | grep $rootfs | grep -oP '(?<=upperdir=)[^,)]*')
+    local upperdir=$(mount | grep $rootfs | grep -oP '(?<=upperdir=)[^,)]*' | head -n1)
   else
     local upperdir=$(__docker inspect --format='{{json .GraphDriver}}' $cont | jq .Data.UpperDir | tr -d '"')
   fi
@@ -159,7 +159,10 @@ function docker_ssh_access() {
   local cont=$1
   local pubkey=$(cat ~/.ssh/id_rsa.pub)
 
-  __docker exec $cont bash -c "mkdir -p ~/.ssh && echo $pubkey > ~/.ssh/authorized_keys"
+  # sshd's StrictModes (on by default) silently rejects pubkey auth if
+  # ~/.ssh or authorized_keys are group/world-writable, which they can be
+  # depending on the container image's default umask.
+  __docker exec $cont bash -c "mkdir -p ~/.ssh && echo $pubkey > ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
 }
 
 function docker_engine_version() {

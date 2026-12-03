@@ -112,25 +112,31 @@ function verify_sys_chown {
 @test "chown other" {
   local syscont=$(docker_run --rm ${CTR_IMG_REPO}/alpine-docker-dbg:latest tail -f /dev/null)
 
-  docker exec "$syscont" sh -c "mkdir /test"
+  # Set an explicit umask: relying on the ambient umask of whatever process
+  # services "docker exec" (dockerd/containerd) is not reliable across
+  # environments.
+  docker exec "$syscont" sh -c "umask 0022 && mkdir /test"
   [ "$status" -eq 0 ]
 
   docker exec "$syscont" sh -c "ls -l / | grep test"
   [ "$status" -eq 0 ]
-  verify_perm_owner "drwxr-xr-x" "root" "root" "${output}"
+  # Capture the perm bits mkdir actually produced (depends on the container's
+  # umask, which is not under test here) and verify chown leaves them intact.
+  local perm=$(echo "${output}" | awk '{print $1}')
+  verify_perm_owner "${perm}" "root" "root" "${output}"
 
   docker exec "$syscont" sh -c "chown daemon:daemon /test"
   [ "$status" -eq 0 ]
 
   docker exec "$syscont" sh -c "ls -l / | grep test"
   [ "$status" -eq 0 ]
-  verify_perm_owner "drwxr-xr-x" "daemon" "daemon" "${output}"
+  verify_perm_owner "${perm}" "daemon" "daemon" "${output}"
 
   docker_stop "$syscont"
 }
 
 @test "chown inner container" {
-   local syscont=$(docker_run --rm -e "SYSBOX_IGNORE_SYSFS_CHOWN=TRUE" ${CTR_IMG_REPO}/ubuntu-focal-systemd-docker)
+   local syscont=$(docker_run --rm -e "SYSBOX_IGNORE_SYSFS_CHOWN=TRUE" ${CTR_IMG_REPO}/ubuntu-jammy-systemd-docker)
    wait_for_inner_dockerd "$syscont"
 
    docker exec "$syscont" sh -c "docker run -d --rm ${CTR_IMG_REPO}/alpine tail -f /dev/null"
